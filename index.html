@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoftDroid — Android Ecosystem</title>
+<meta name="description" content="SoftDroid is an all-in-one Android ecosystem: file manager, terminal shell & Linux, desktop, browser and Game Space — Jetpack Compose + Rust core.">
+<link rel="icon" type="image/jpeg" href="banner.jpg">
+<style>
+  :root{
+    --bg:#0e1013; --panel:#171a1f; --panel2:#1d2127; --line:#2a2f37;
+    --txt:#e6e9ee; --dim:#9aa5b5; --accent:#9aa5b5; --green:#37c26e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.6}
+  a{color:var(--dim);text-decoration:none}
+  .glass{background:linear-gradient(145deg,rgba(154,165,181,.08),rgba(154,165,181,.02));
+    border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px)}
+  /* top bar like app header */
+  header{position:sticky;top:0;z-index:50;background:rgba(14,16,19,.85);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 22px}
+  .menu-btn{display:flex;flex-direction:column;gap:4px;cursor:pointer;background:none;border:none;padding:6px}
+  .menu-btn span{width:20px;height:2px;background:var(--dim);border-radius:2px}
+  header img{height:30px;border-radius:8px}
+  header b{font-size:17px;letter-spacing:.4px}
+  header .sp{flex:1}
+  .btn{display:inline-block;padding:10px 20px;border-radius:12px;font-weight:600;font-size:14px;
+    background:var(--panel2);color:var(--txt);border:1px solid var(--line);transition:.2s}
+  .btn:hover{border-color:var(--dim);transform:translateY(-1px)}
+  .btn.green{background:var(--green);border-color:var(--green);color:#08110b}
+  /* drawer like the app's ☰ drawer */
+  nav{position:fixed;left:0;top:0;bottom:0;width:250px;background:#141414;border-right:1px solid var(--line);
+    padding:18px 0;transform:translateX(-100%);transition:.25s;z-index:60}
+  nav.open{transform:none}
+  nav .brand{display:flex;align-items:center;gap:10px;padding:6px 18px 16px;border-bottom:1px solid var(--line)}
+  nav .brand img{height:28px;border-radius:7px}
+  nav a.item{display:flex;align-items:center;gap:12px;padding:11px 18px;color:var(--txt);font-size:14px}
+  nav a.item:hover{background:rgba(154,165,181,.08)}
+  nav a.item .ic{width:22px;text-align:center;color:var(--dim)}
+  nav .sep{height:1px;background:var(--line);margin:10px 0}
+  #scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.25s;z-index:55}
+  #scrim.on{opacity:1;pointer-events:auto}
+  main{max-width:1080px;margin:0 auto;padding:34px 22px 80px}
+  /* hero */
+  .hero{text-align:center;padding:56px 20px 44px}
+  .hero img{width:210px;border-radius:26px;box-shadow:0 20px 60px rgba(55,194,110,.15)}
+  .hero h1{font-size:44px;margin:18px 0 6px;letter-spacing:1px}
+  .hero p{color:var(--dim);font-size:17px;max-width:640px;margin:0 auto}
+  .hero .cta{margin-top:26px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  /* sections */
+  h2{font-size:24px;margin:46px 0 18px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:4px;height:22px;background:var(--accent);border-radius:3px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .card{padding:20px 22px}
+  .card .ic{font-size:26px}
+  .card b{display:block;margin:8px 0 4px;font-size:16px}
+  .card p{color:var(--dim);font-size:13.5px}
+  /* screenshots like viewer */
+  .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .shots figure{overflow:hidden;border-radius:14px;border:1px solid var(--line)}
+  .shots img{width:100%;display:block;transition:.3s}
+  .shots img:hover{transform:scale(1.04)}
+  .shots figcaption{text-align:center;font-size:12px;color:var(--dim);padding:7px}
+  /* download table */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--dim);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px}
+  tr:hover td{background:rgba(154,165,181,.05)}
+  code{background:var(--panel2);padding:2px 7px;border-radius:6px;font-size:13px}
+  footer{border-top:1px solid var(--line);text-align:center;color:var(--dim);font-size:13px;padding:26px}
+  footer a{color:var(--green)}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="menu-btn" id="mbtn" aria-label="Menu"><span></span><span></span><span></span></button>
+  <img src="banner.jpg" alt="SoftDroid logo">
+  <b>SoftDroid</b>
+  <div class="sp"></div>
+  <a class="btn green" href="https://github.com/NusantaraDroid/SoftDroid/releases/latest">Download APK</a>
+  <a class="btn" href="https://github.com/NusantaraDroid/SoftDroid">GitHub ↗</a>
+</header>
+
+<nav id="drawer">
+  <div class="brand"><img src="banner.jpg" alt=""><div><b>SoftDroid</b><br><small style="color:var(--dim)">Android ecosystem</small></div></div>
+  <a class="item" href="#features"><span class="ic">🏠</span> Home</a>
+  <a class="item" href="#features"><span class="ic">📁</span> Features</a>
+  <a class="item" href="#screenshots"><span class="ic">🖼️</span> Screenshots</a>
+  <a class="item" href="#download"><span class="ic">⬇️</span> Download</a>
+  <a class="item" href="#install"><span class="ic">🛠️</span> Install & Build</a>
+  <div class="sep"></div>
+  <a class="item" href="https://github.com/NusantaraDroid/SoftDroid"><span class="ic">🐙</span> Source code</a>
+  <a class="item" href="https://github.com/NusantaraDroid/SoftDroid/issues"><span class="ic">🐞</span> Report a bug</a>
+  <a class="item" href="https://github.com/NusantaraDroid/SoftDroid/discussions"><span class="ic">💬</span> Discussions</a>
+</nav>
+<div id="scrim"></div>
+
+<main>
+  <section class="hero">
+    <img src="banner.jpg" alt="SoftDroid banner">
+    <h1>SoftDroid</h1>
+    <p>An all-in-one Android ecosystem — file manager, terminal shell &amp; Linux, desktop, browser, and Game Space in a single app.</p>
+    <div class="cta">
+      <a class="btn green" href="https://github.com/NusantaraDroid/SoftDroid/releases/latest">⬇ Download latest APK</a>
+      <a class="btn" href="#features">Explore features</a>
+    </div>
+  </section>
+
+  <h2 id="features">Features</h2>
+  <div class="grid">
+    <div class="glass card"><span class="ic">📁</span><b>File manager</b><p>Browse, copy/move, batch rename, trash, archives (ZIP AES / 7z / TAR / XZ), checksums, storage analyzer &amp; duplicate finder.</p></div>
+    <div class="glass card"><span class="ic">📱</span><b>ADB &amp; root access</b><p>Wireless pairing in-app, reach Android/data, force-stop or clean up system apps, remount partitions (RO/RW), edit build.prop.</p></div>
+    <div class="glass card"><span class="ic">⌨️</span><b>Terminal</b><p>Real PTY shells (app, ADB, root) with on-demand modules: Termux pkg, Ubuntu, Debian, Kali, Fedora, Alpine, Arch.</p></div>
+    <div class="glass card"><span class="ic">🖥️</span><b>Desktop</b><p>A full Linux desktop running inside the app, with a macOS-style look.</p></div>
+    <div class="glass card"><span class="ic">🌐</span><b>sd-browser</b><p>Built-in web browser based on RustChrome — bundled directly in the APK.</p></div>
+    <div class="glass card"><span class="ic">🎮</span><b>Game Space</b><p>SoftEngine with built-in games (PingPong) and effects (SeFx).</p></div>
+    <div class="glass card"><span class="ic">📡</span><b>FTP server</b><p>Access your phone's storage from a PC over the network, no cables.</p></div>
+    <div class="glass card"><span class="ic">🧩</span><b>Extras</b><p>App backup &amp; uninstall, cleaners, file picker &amp; DocumentsProvider, in-app updates. No ads, no trackers.</p></div>
+  </div>
+
+  <h2 id="screenshots">Screenshots</h2>
+  <div class="shots">
+    <figure><img src="berkas.jpg" loading="lazy" alt="Files"><figcaption>Files</figcaption></figure>
+    <figure><img src="beranda.jpg" loading="lazy" alt="Home"><figcaption>Home</figcaption></figure>
+    <figure><img src="analisis.jpg" loading="lazy" alt="Storage analysis"><figcaption>Storage analysis</figcaption></figure>
+    <figure><img src="menu-alat.jpg" loading="lazy" alt="Tools"><figcaption>Tools</figcaption></figure>
+    <figure><img src="ftp.jpg" loading="lazy" alt="FTP server"><figcaption>FTP server</figcaption></figure>
+    <figure><img src="adb-root.jpg" loading="lazy" alt="ADB / root"><figcaption>ADB / root</figcaption></figure>
+  </div>
+
+  <h2 id="download">Download</h2>
+  <div class="glass" style="padding:6px 4px">
+    <table>
+      <tr><th>File</th><th>Device</th></tr>
+      <tr><td><code>*-arm64-v8a.apk</code></td><td>Most modern phones (2016+) — <b>pick this if unsure</b></td></tr>
+      <tr><td><code>*-armeabi-v7a.apk</code></td><td>Older low-end 32-bit phones</td></tr>
+      <tr><td><code>*-x86_64.apk</code></td><td>Emulators, Chromebooks, Intel/AMD tablets</td></tr>
+      <tr><td><code>*-universal.apk</code></td><td>All architectures in one</td></tr>
+    </table>
+  </div>
+  <p style="margin-top:14px;color:var(--dim);font-size:14px">Requires Android 8.0+. Get every build on the <a style="color:var(--green)" href="https://github.com/NusantaraDroid/SoftDroid/releases">Releases page</a>.</p>
+
+  <h2 id="install">Install &amp; Build</h2>
+  <div class="glass card">
+    <p><b>Install:</b> download the APK, allow "install unknown apps" for your browser/file manager, then open it.</p>
+    <p style="margin-top:10px"><b>ADB / root features:</b> open Menu → ADB / root access and follow the wireless pairing steps (Wi-Fi needed, one-time).</p>
+    <p style="margin-top:10px"><b>Build from source:</b> Android Studio + NDK + Rust (<code>rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android</code>), then <code>sh rust/build.sh</code> and run. CI builds automatically on every push.</p>
+  </div>
+</main>
+
+<footer>
+  <p><b>SoftDroid</b> — © 2026 <a href="https://github.com/NusantaraDroid">Irul Azam (NusantaraDroid)</a> · <a href="https://github.com/NusantaraDroid/SoftDroid/blob/main/LICENSE">Apache-2.0</a></p>
+</footer>
+
+<script>
+const nav=document.getElementById('drawer'),scrim=document.getElementById('scrim');
+const close=()=>{nav.classList.remove('open');scrim.classList.remove('on')};
+document.getElementById('mbtn').onclick=()=>{nav.classList.toggle('open');scrim.classList.toggle('on')};
+scrim.onclick=close;
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
+</script>
+</body>
+</html>
