@@ -92,6 +92,7 @@ private fun App() {
         Screen.SoftEngine -> SoftEngineScreen()
         Screen.Search -> SearchScreen()
         Screen.Cleaner -> CleanerScreen()
+        is Screen.ApkTool -> key(screen) { ApkToolScreen(screen.path) }
         is Screen.Viewer -> key(screen) { ViewerScreen(screen) }
     } }
 

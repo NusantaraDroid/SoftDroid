@@ -2,6 +2,7 @@
 
 package id.web.azx.softdroid.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
@@ -55,7 +56,7 @@ fun ViewerScreen(screen: Screen.Viewer) {
         Kind.TEXT -> TextViewer(screen.path, file)
         Kind.MEDIA -> MediaViewer(file)
         Kind.PDF -> PdfViewer(file)
-        else -> HexViewer(file)
+        else -> HexViewer(file, file.path == screen.path && file.canWrite())
     }
 }
 
@@ -257,11 +258,14 @@ private fun PdfViewer(file: File) {
 }
 
 @Composable
-private fun HexViewer(file: File) {
+private fun HexViewer(source: File, editable: Boolean) {
+    var file by remember { mutableStateOf(source) }
+    var edit by remember { mutableStateOf<Int?>(null) }
+    var version by remember { mutableIntStateOf(0) }
     val pageSize = 4096
     var page by remember { mutableIntStateOf(0) }
     val pages = ((file.length() + pageSize - 1) / pageSize).toInt().coerceAtLeast(1)
-    val lines by produceState(emptyList<String>(), page) {
+    val lines by produceState(emptyList<String>(), page, version) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 RandomAccessFile(file, "r").use { f ->
@@ -278,9 +282,28 @@ private fun HexViewer(file: File) {
             }.getOrDefault(listOf(tr("Gagal membaca")))
         }
     }
+    edit?.let { i ->
+        val offset = page.toLong() * pageSize + i * 8
+        val old = lines[i].substring(10, 33).trim()
+        fun parse(s: String) = s.trim().split(" ").map { if (it.length == 2) it.toIntOrNull(16) else null }
+        Ask("Offset %08x".format(offset), old,
+            valid = { s -> parse(s).let { it.size == old.split(" ").size && null !in it } },
+            onDismiss = { edit = null }) { s ->
+            runCatching {
+                val target = if (isWorkspace(source.path)) source else editedFile(source.path).also { file.copyTo(it) }
+                RandomAccessFile(target, "rw").use { f -> f.seek(offset); f.write(parse(s).map { it!!.toByte() }.toByteArray()) }
+                file = target
+            }.onFailure { id.web.azx.softdroid.core.Ops.say("Gagal menyimpan: ${it.message}")
+            }
+            version++
+        }
+    }
     Page("Hex · ${file.name}") {
         LazyColumn(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            items(lines) { Text(it, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+            items(lines.size) { i ->
+                Text(lines[i], Modifier.clickable(enabled = editable) { edit = i },
+                    fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically) {

@@ -8,3 +8,6 @@
 -keep class id.web.azx.softdroid.core.Native { *; }
 # Kelas opsional yang tidak ada di Android.
 -ignorewarnings
+-keep class com.android.tools.smali.** { *; }
+-keep class com.reandroid.** { *; }
+-keep class com.android.apksig.** { *; }

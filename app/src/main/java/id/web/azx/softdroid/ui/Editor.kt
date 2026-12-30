@@ -2,6 +2,9 @@
 
 package id.web.azx.softdroid.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -122,19 +125,21 @@ private fun EditorScreen(doc: Doc) {
     fun write() {
         val value = text
         var problem: String? = null
+        var saved = tr("Tersimpan")
         Ops.run(tr("Menyimpan"), {
             try {
-                save(doc.origin, doc.file, value)
-            } catch (e: SdException) {
+                if (isWorkspace(doc.origin)) save(doc.origin, doc.file, value)
+                else editedFile(doc.origin).let { it.writeText(value); saved += ": " + it.name }
+            } catch (e: Exception) {
                 problem = e.message
             }
             Unit
         }) {
             failure = problem
-            if (problem == null) { doc.saved = value; Ops.say(tr("Tersimpan")) }
+            if (problem == null) { doc.saved = value; Ops.say(saved) }
         }
     }
-    fun store() { if (Engine.isSystem(doc.origin)) confirmSystem = true else write() }
+    fun store() { write() }
     fun jump(at: Int, end: Int = at) {
         doc.value = doc.value.copy(selection = TextRange(at, end))
         focus.requestFocus()
@@ -282,6 +287,25 @@ private fun EditorScreen(doc: Doc) {
                         readOnly = doc.readOnly, textStyle = style, visualTransformation = colors,
                         onTextLayout = { layout = it }, cursorBrush = SolidColor(style.color))
                     FastScroller(doc.scroll, Modifier.align(Alignment.CenterEnd))
+                }
+            }
+            var picking by remember { mutableStateOf(false) }
+            var range by remember { mutableStateOf(TextRange.Zero) }
+            var result by remember { mutableStateOf<String?>(null) }
+            if (!doc.value.selection.collapsed) TextButton({ range = doc.value.selection; picking = true },
+                Modifier.fillMaxWidth().background(cardColor(dark))) { Text("Enkripsi / Hash teks terpilih") }
+            if (picking) CryptoDialog(true, { picking = false }) { m, d, p ->
+                val source = doc.value.text.substring(range.min, range.max)
+                scope.launch {
+                    withContext(Dispatchers.Default) { runCatching { Crypto.text(source, m, d, p) } }
+                        .onSuccess { result = it }.onFailure { Ops.say("Gagal: password atau data salah") }
+                }
+            }
+            result?.let { r ->
+                Info("Hasil", r, { result = null }) {
+                    if (editable) TextButton({ doc.value = doc.value.copy(selection = range); doc.insert(r); result = null }) {
+                        Text("Ganti teks terpilih")
+                    }
                 }
             }
             if (editable) Row(Modifier.fillMaxWidth().background(cardColor(dark)).horizontalScroll(rememberScrollState())) {

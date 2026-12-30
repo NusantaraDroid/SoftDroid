@@ -10,8 +10,8 @@ android {
     applicationId = "id.web.azx.softdroid"
     minSdk = 26
     targetSdk = 35
-    versionCode = 9
-    versionName = "3.6"
+    versionCode = 10
+    versionName = "3.7"
   }
   buildFeatures { compose = true }
   signingConfigs {
@@ -62,7 +62,7 @@ android {
   packaging {
     // Helper libsdd.so harus diekstrak ke disk supaya bisa dijalankan oleh shell ADB / root.
     jniLibs { useLegacyPackaging = true }
-    resources { excludes += "META-INF/versions/**" }
+    resources { excludes += setOf("META-INF/versions/**", "META-INF/LICENSE*", "META-INF/NOTICE*") }
   }
 }
 dependencies {

@@ -331,6 +331,7 @@ fun BrowserScreen() {
             grouped && item.dir -> state.folder = item.path
             state.selected.isNotEmpty() -> state.toggle(item.path)
             item.dir -> state.open(item.path)
+            item.ext == "dex" || item.ext == "arsc" -> Nav.go(Screen.ApkTool(item.path))
             item.ext == "apk" -> dialog = Dialog.Apk(item.path)
             else -> {
                 val kind = kindFor(item.ext)
@@ -561,6 +562,8 @@ private fun BottomBar(shown: List<Item>, haze: HazeState) {
     var adding by remember { mutableStateOf(false) }
     var converting by remember { mutableStateOf<List<java.io.File>?>(null) }
     converting?.let { ConvertDialog(it) { converting = null } }
+    var crypting by remember { mutableStateOf<List<String>?>(null) }
+    crypting?.let { paths -> CryptoDialog(false, { crypting = null }) { m, d, p -> cryptFiles(paths, m, d, p) } }
     val selected = state.selected.toList()
     val clip = state.clipboard
     val canAdd = selected.isEmpty() && clip == null && state.category == null
@@ -632,6 +635,7 @@ private fun BottomBar(shown: List<Item>, haze: HazeState) {
                 }
                 actions += tr("Buka sebagai teks") to { Nav.go(Screen.Viewer(single.path, Kind.TEXT)) }
                 actions += tr("Buka sebagai hex") to { Nav.go(Screen.Viewer(single.path, Kind.HEX)) }
+                if (single.ext in setOf("zip", "jar", "apk")) actions += "Edit arsip" to { Nav.go(Screen.ApkTool(single.path)) }
                 if (single.ext in ARCHIVE_EXT || single.ext == "apk") {
                     actions += tr("Ekstrak di sini") to { extract(single.path, parentOf(single.path)); state.selected.clear() }
                 }
@@ -641,6 +645,8 @@ private fun BottomBar(shown: List<Item>, haze: HazeState) {
         }
         if (shown.none { it.dir && it.path in selected })
             actions += tr("Konversi file…") to { converting = selected.map { java.io.File(it) }; state.selected.clear() }
+        if (shown.none { it.dir && it.path in selected })
+            actions += "Enkripsi / Hash" to { crypting = selected.toList(); state.selected.clear() }
         actions += tr("Kompres ke ZIP") to { dialog = Dialog.Compress(selected) }
         actions += tr("Salin path") to { copyText(context, selected.joinToString("\n")) }
         ActionGrid("${selected.size} item", actions) { more = false }
@@ -977,6 +983,7 @@ private fun ApkDialog(path: String, close: () -> Unit, explore: () -> Unit) {
         val file = loaded.first
         if (file != null) {
             TextButton({ close(); openExternal(context, file) }) { Text(tr("Pasang")) }
+            TextButton({ close(); Nav.go(Screen.ApkTool(path)) }) { Text("APK Editor / Signing") }
             TextButton({ close(); explore() }) { Text(tr("Ekstrak isinya")) }
             TextButton({ close(); Nav.go(Screen.Viewer(path, Kind.ARCHIVE)) }) { Text(tr("Lihat isinya")) }
         }
